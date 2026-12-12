@@ -1,6 +1,8 @@
 
 from fastapi import FastAPI
 import time
+from backend.system_monitor import get_system_metrics
+from backend.process_monitor import get_running_processes
 
 app = FastAPI(
     title="TachyonPulse",
@@ -22,4 +24,23 @@ def slow_api():
     return {
         "message": "Slow API completed",
         "delay": "2 seconds"
+    }
+
+@app.get("/processes")
+def processes_api():
+    processes = get_running_processes()
+
+    return {
+        "total_processes": len(processes),
+        "processes": processes
+    }
+
+@app.get("/system-metrics")
+def system_metrics_api():
+
+    metrics = get_system_metrics()
+
+    return {
+        "status": "success",
+        "system_metrics": metrics
     }
