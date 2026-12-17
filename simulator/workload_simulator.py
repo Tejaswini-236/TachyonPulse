@@ -1,6 +1,12 @@
 
 import time
 import asyncio
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+
+from async_stack import capture_async_stacks
 
 
 def cpu_workload(duration=3):
@@ -24,12 +30,34 @@ def slow_task():
     print("Slow task completed!")
 
 
+
+async def async_worker():
+    print("Starting async worker...")
+    await asyncio.sleep(2)
+    print("Async worker completed!")
+
+
 async def async_task():
     print("Starting async task...")
 
-    await asyncio.sleep(2)
+    worker = asyncio.create_task(async_worker())
+
+    await asyncio.sleep(0.1)
+
+    stacks = await capture_async_stacks()
+
+    print("\n--- ASYNC STACK REPORT ---")
+
+    for task in stacks:
+        print("\nTask:", task["task_name"])
+
+        for frame in task["stack"]:
+            print("Function:", frame["function"])
+
+    await worker
 
     print("Async task completed!")
+
 
 
 def memory_workload():
