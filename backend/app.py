@@ -1,8 +1,13 @@
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import asyncio
 import time
+
 from backend.system_monitor import get_system_metrics
 from backend.process_monitor import get_running_processes
+from backend.thread_dump import capture_thread_dumps
+from backend.async_stack import capture_async_stacks, sample_worker
 
 app = FastAPI(
     title="TachyonPulse",
@@ -10,12 +15,26 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Allow React frontend to connect
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
 @app.get("/")
 def home():
     return {
         "message": "Welcome to TachyonPulse",
         "status": "Running"
     }
+
 
 @app.get("/slow")
 def slow_api():
@@ -26,6 +45,7 @@ def slow_api():
         "delay": "2 seconds"
     }
 
+
 @app.get("/processes")
 def processes_api():
     processes = get_running_processes()
@@ -35,12 +55,40 @@ def processes_api():
         "processes": processes
     }
 
+
 @app.get("/system-metrics")
 def system_metrics_api():
-
     metrics = get_system_metrics()
 
     return {
         "status": "success",
         "system_metrics": metrics
+    }
+
+
+@app.get("/thread-dumps")
+def thread_dumps_api():
+    dumps = capture_thread_dumps()
+
+    return {
+        "status": "success",
+        "total_threads": len(dumps),
+        "threads": dumps
+    }
+
+
+@app.get("/async-stacks")
+async def async_stacks_api():
+    worker = asyncio.create_task(sample_worker())
+
+    await asyncio.sleep(0.1)
+
+    stacks = await capture_async_stacks()
+
+    await worker
+
+    return {
+        "status": "success",
+        "total_tasks": len(stacks),
+        "tasks": stacks
     }
