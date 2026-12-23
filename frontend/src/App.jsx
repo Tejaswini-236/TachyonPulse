@@ -111,7 +111,10 @@ function App() {
       </section>
 
       <section className="chart-card">
-        <Flamegraph />
+        <Flamegraph
+  asyncData={asyncData}
+  threadData={threadData}
+/>
       </section>
 
       <section className="chart-card">
