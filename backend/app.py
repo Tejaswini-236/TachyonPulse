@@ -8,6 +8,7 @@ from backend.system_monitor import get_system_metrics
 from backend.process_monitor import get_running_processes
 from backend.thread_dump import capture_thread_dumps
 from backend.async_stack import capture_async_stacks, sample_worker
+from backend.folded_stacks import build_folded_stacks
 
 app = FastAPI(
     title="TachyonPulse",
@@ -91,4 +92,26 @@ async def async_stacks_api():
         "status": "success",
         "total_tasks": len(stacks),
         "tasks": stacks
+    }
+@app.get("/folded-stacks")
+async def folded_stacks_api():
+
+    worker = asyncio.create_task(sample_worker())
+
+    await asyncio.sleep(0.1)
+
+    async_tasks = await capture_async_stacks()
+
+    await worker
+
+    threads = capture_thread_dumps()
+
+    result = build_folded_stacks(
+        async_tasks,
+        threads
+    )
+
+    return {
+        "status": "success",
+        **result
     }

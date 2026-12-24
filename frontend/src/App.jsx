@@ -1,4 +1,5 @@
 
+
 import { useEffect, useState } from 'react'
 import Flamegraph from './Flamegraph'
 import './App.css'
@@ -9,6 +10,7 @@ function App() {
   const [metrics, setMetrics] = useState(null)
   const [asyncData, setAsyncData] = useState(null)
   const [threadData, setThreadData] = useState(null)
+  const [foldedData, setFoldedData] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -16,28 +18,44 @@ function App() {
 
     const fetchData = async () => {
       try {
-        const [metricsRes, asyncRes, threadRes] =
-          await Promise.all([
-            fetch(`${API}/system-metrics`),
-            fetch(`${API}/async-stacks`),
-            fetch(`${API}/thread-dumps`),
-          ])
+        const [
+          metricsRes,
+          asyncRes,
+          threadRes,
+          foldedRes,
+        ] = await Promise.all([
+          fetch(`${API}/system-metrics`),
+          fetch(`${API}/async-stacks`),
+          fetch(`${API}/thread-dumps`),
+          fetch(`${API}/folded-stacks`),
+        ])
 
-        if (!metricsRes.ok || !asyncRes.ok || !threadRes.ok) {
+        if (
+          !metricsRes.ok ||
+          !asyncRes.ok ||
+          !threadRes.ok ||
+          !foldedRes.ok
+        ) {
           throw new Error('One or more API requests failed')
         }
 
-        const [metricsJson, asyncJson, threadJson] =
-          await Promise.all([
-            metricsRes.json(),
-            asyncRes.json(),
-            threadRes.json(),
-          ])
+        const [
+          metricsJson,
+          asyncJson,
+          threadJson,
+          foldedJson,
+        ] = await Promise.all([
+          metricsRes.json(),
+          asyncRes.json(),
+          threadRes.json(),
+          foldedRes.json(),
+        ])
 
         if (active) {
           setMetrics(metricsJson.system_metrics)
           setAsyncData(asyncJson)
           setThreadData(threadJson)
+          setFoldedData(foldedJson)
           setError('')
         }
       } catch (err) {
@@ -108,13 +126,23 @@ function App() {
               : 'Loading...'}
           </p>
         </div>
+
+        <div className="stat-card">
+          <h3>Folded Stack Samples</h3>
+          <p>
+            {foldedData
+              ? foldedData.total_samples
+              : 'Loading...'}
+          </p>
+        </div>
       </section>
 
       <section className="chart-card">
         <Flamegraph
-  asyncData={asyncData}
-  threadData={threadData}
-/>
+          asyncData={asyncData}
+          threadData={threadData}
+          foldedData={foldedData}
+        />
       </section>
 
       <section className="chart-card">
@@ -173,11 +201,10 @@ function App() {
       </section>
 
       <footer>
-        TachyonPulse | Week 2 - Dashboard Integration
+        TachyonPulse | Folded Stack Integration
       </footer>
     </main>
   )
 }
 
 export default App
-

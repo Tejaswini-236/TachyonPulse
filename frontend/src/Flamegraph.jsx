@@ -1,4 +1,5 @@
 ﻿
+
 import { useEffect, useRef } from 'react'
 import * as d3 from 'd3'
 
@@ -19,14 +20,55 @@ const fallbackData = {
         { name: 'memory_workload', value: 20 },
       ],
     },
-    {
-      name: 'Frontend',
-      children: [
-        { name: 'React', value: 25 },
-        { name: 'D3', value: 15 },
-      ],
-    },
   ],
+}
+
+function buildFoldedStackData(foldedData) {
+  const root = { name: 'TachyonPulse', children: [] }
+
+  if (!foldedData?.folded_stacks?.length) {
+    return null
+  }
+
+  foldedData.folded_stacks.forEach((stack) => {
+    const parts = stack.split(';').filter(Boolean)
+
+    if (parts.length < 2) return
+
+    const lastPart = parts[parts.length - 1]
+    const match = lastPart.match(/^(.*?)\s+(\d+)$/)
+
+    const count = match ? Number(match[2]) : 1
+
+    if (match) {
+      parts[parts.length - 1] = match[1]
+    }
+
+    let current = root
+
+    parts.forEach((part, index) => {
+      if (index === 0 && part === 'TachyonPulse') return
+
+      current.children = current.children || []
+
+      let child = current.children.find(
+        item => item.name === part
+      )
+
+      if (!child) {
+        child = { name: part, children: [] }
+        current.children.push(child)
+      }
+
+      if (index === parts.length - 1) {
+        child.value = (child.value || 0) + count
+      }
+
+      current = child
+    })
+  })
+
+  return root
 }
 
 function buildFrameChain(frames) {
@@ -50,9 +92,7 @@ function buildStackData(asyncData, threadData) {
       name: 'Async Tasks',
       children: asyncData.tasks.map((task, index) => ({
         name: task.task_name || `Task ${index + 1}`,
-        children: [
-          buildFrameChain(task.stack),
-        ],
+        children: [buildFrameChain(task.stack)],
       })),
     })
   }
@@ -62,9 +102,7 @@ function buildStackData(asyncData, threadData) {
       name: 'OS Threads',
       children: threadData.threads.map((thread, index) => ({
         name: thread.thread_name || `Thread ${index + 1}`,
-        children: [
-          buildFrameChain(thread.stack_trace),
-        ],
+        children: [buildFrameChain(thread.stack_trace)],
       })),
     })
   }
@@ -74,14 +112,16 @@ function buildStackData(asyncData, threadData) {
     : fallbackData
 }
 
-function Flamegraph({ asyncData, threadData }) {
+function Flamegraph({ asyncData, threadData, foldedData }) {
   const svgRef = useRef(null)
 
   useEffect(() => {
     const width = 1000
     const height = 360
 
-    const stackData = buildStackData(asyncData, threadData)
+    const stackData =
+      buildFoldedStackData(foldedData) ||
+      buildStackData(asyncData, threadData)
 
     const svg = d3.select(svgRef.current)
     svg.selectAll('*').remove()
@@ -109,7 +149,9 @@ function Flamegraph({ asyncData, threadData }) {
     groups.append('rect')
       .attr('width', d => Math.max(0, d.x1 - d.x0 - 2))
       .attr('height', d => Math.max(0, d.y1 - d.y0 - 2))
-      .attr('fill', d => color(d.depth === 1 ? d.data.name : d.parent.data.name))
+      .attr('fill', d =>
+        color(d.depth === 1 ? d.data.name : d.parent.data.name)
+      )
       .attr('rx', 4)
       .attr('stroke', '#101827')
       .attr('stroke-width', 1)
@@ -124,15 +166,17 @@ function Flamegraph({ asyncData, threadData }) {
 
     groups.append('title')
       .text(d =>
-        `${d.data.name}${d.data.line ? ` (Line ${d.data.line})` : ''}: ${d.value}`
+        `${d.data.name}: ${d.value} samples`
       )
 
-  }, [asyncData, threadData])
+  }, [asyncData, threadData, foldedData])
 
   return (
     <div className="flamegraph-container">
-      <h2>Live Stack Flamegraph</h2>
-      <p>Live Async Stack and OS Thread Visualization</p>
+      <h2>Live Folded Stack Flamegraph</h2>
+      <p>
+        Async Tasks, OS Threads and Collapsed Stack Samples
+      </p>
       <svg ref={svgRef} width="100%" />
     </div>
   )
