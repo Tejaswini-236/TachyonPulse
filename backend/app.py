@@ -1,4 +1,5 @@
 
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
@@ -93,6 +94,8 @@ async def async_stacks_api():
         "total_tasks": len(stacks),
         "tasks": stacks
     }
+
+
 @app.get("/folded-stacks")
 async def folded_stacks_api():
 
@@ -104,7 +107,7 @@ async def folded_stacks_api():
 
     await worker
 
-    threads = capture_thread_dumps()
+    threads = await asyncio.to_thread(capture_thread_dumps)
 
     result = build_folded_stacks(
         async_tasks,
