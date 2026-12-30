@@ -1,23 +1,46 @@
 
-
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
 import time
 
-from backend.system_monitor import get_system_metrics
+from backend.process_cache import (
+    start_process_monitoring,
+    stop_process_monitoring,
+    get_cached_processes
+)
+from backend.background_monitor import (
+    start_monitoring,
+    stop_monitoring,
+    get_latest_metrics
+)
 from backend.process_monitor import get_running_processes
 from backend.thread_dump import capture_thread_dumps
 from backend.async_stack import capture_async_stacks, sample_worker
 from backend.folded_stacks import build_folded_stacks
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    start_monitoring()
+    start_process_monitoring()
+
+    try:
+        yield
+    finally:
+        stop_process_monitoring()
+        stop_monitoring()
+
+
 app = FastAPI(
     title="TachyonPulse",
     description="Python Performance Monitoring System",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
-# Allow React frontend to connect
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -50,7 +73,7 @@ def slow_api():
 
 @app.get("/processes")
 def processes_api():
-    processes = get_running_processes()
+    processes = get_cached_processes()
 
     return {
         "total_processes": len(processes),
@@ -60,7 +83,7 @@ def processes_api():
 
 @app.get("/system-metrics")
 def system_metrics_api():
-    metrics = get_system_metrics()
+    metrics = get_latest_metrics()
 
     return {
         "status": "success",
@@ -98,7 +121,6 @@ async def async_stacks_api():
 
 @app.get("/folded-stacks")
 async def folded_stacks_api():
-
     worker = asyncio.create_task(sample_worker())
 
     await asyncio.sleep(0.1)
@@ -118,3 +140,6 @@ async def folded_stacks_api():
         "status": "success",
         **result
     }
+
+
+
