@@ -13,7 +13,8 @@ from backend.process_cache import (
 from backend.background_monitor import (
     start_monitoring,
     stop_monitoring,
-    get_latest_metrics
+    get_latest_metrics,
+    get_monitoring_status
 )
 from backend.process_monitor import get_running_processes
 from backend.thread_dump import capture_thread_dumps
@@ -88,6 +89,16 @@ def system_metrics_api():
     return {
         "status": "success",
         "system_metrics": metrics
+    }
+
+
+@app.get("/monitoring-status")
+def monitoring_status_api():
+    status = get_monitoring_status()
+
+    return {
+        "status": "success",
+        "monitoring": status
     }
 
 
