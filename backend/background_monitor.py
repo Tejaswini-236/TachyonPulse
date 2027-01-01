@@ -2,6 +2,8 @@ import threading
 import psutil
 import time
 
+from backend.metrics_history import add_metrics
+
 
 SAMPLE_INTERVAL = 1.0
 
@@ -37,6 +39,9 @@ def _collect_metrics():
         "used_memory_gb": round(memory.used / (1024 ** 3), 2),
         "memory_usage_percent": memory.percent
     }
+
+    add_metrics(metrics)
+
 
     with _lock:
         _latest_metrics.update(metrics)

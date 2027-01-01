@@ -20,6 +20,7 @@ from backend.process_monitor import get_running_processes
 from backend.thread_dump import capture_thread_dumps
 from backend.async_stack import capture_async_stacks, sample_worker
 from backend.folded_stacks import build_folded_stacks
+from backend.metrics_history import get_metrics_history
 
 
 @asynccontextmanager
@@ -99,6 +100,17 @@ def monitoring_status_api():
     return {
         "status": "success",
         "monitoring": status
+    }
+
+
+@app.get("/metrics-history")
+def metrics_history():
+    history = get_metrics_history()
+
+    return {
+        "status": "success",
+        "total_records": len(history),
+        "history": history
     }
 
 
