@@ -21,6 +21,7 @@ from backend.thread_dump import capture_thread_dumps
 from backend.async_stack import capture_async_stacks, sample_worker
 from backend.folded_stacks import build_folded_stacks
 from backend.metrics_history import get_metrics_history
+from backend.performance_analysis import calculate_performance_trends
 
 
 @asynccontextmanager
@@ -112,6 +113,11 @@ def metrics_history():
         "total_records": len(history),
         "history": history
     }
+
+
+@app.get("/performance-trends")
+def performance_trends_api():
+    return calculate_performance_trends()
 
 
 @app.get("/thread-dumps")
